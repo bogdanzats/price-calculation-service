@@ -1,0 +1,51 @@
+# config/services.neon
+# Full configuration Nette DI for production
+
+parameters:
+    discount.cache.ttl: 300   # seconds
+
+services:
+
+    # ------------------------------------------------------------------
+    # Repository layer
+    # ------------------------------------------------------------------
+
+    # 1. Exact repo:
+    discountRepository.inner:
+        factory: App\Repository\DiscountRepository
+
+    # 2. Caching decorator
+    discountRepository.cached:
+        factory: App\Repository\CachedDiscountRepository(
+            @discountRepository.inner,
+            @cache.storage,
+            %discount.cache.ttl%
+        )
+
+    # 3. Interface binding → caching decorator
+    - implement: App\Repository\DiscountRepositoryInterface
+      factory: @discountRepository.cached
+
+    # ------------------------------------------------------------------
+    # Service layer
+    # ------------------------------------------------------------------
+
+    # 4. A clean pricing service (no side effects)
+    priceCalculator.inner:
+        factory: App\Service\PriceCalculatorService
+
+    # 5. Decorator with logging
+    priceCalculator.logging:
+        factory: App\Service\LoggingPriceCalculatorService(
+            @priceCalculator.inner,
+            @Psr\Log\LoggerInterface
+        )
+
+    # 6. Interface binding → logging decorator
+    - implement: App\Service\PriceCalculatorServiceInterface
+      factory: @priceCalculator.logging
+
+    # ------------------------------------------------------------------
+    # Presenter
+    # ------------------------------------------------------------------
+    - App\Presenter\PricePresenter

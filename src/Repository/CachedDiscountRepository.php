@@ -44,7 +44,6 @@ final class CachedDiscountRepository implements DiscountRepositoryInterface
         $item = $this->cache->getItem($key);
 
         if ($item->isHit()) {
-            /** @var float|null $cached */
             $cached = $item->get();
             return $cached;
         }

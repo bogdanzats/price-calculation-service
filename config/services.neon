@@ -27,6 +27,22 @@ services:
       factory: @discountRepository.cached
 
     # ------------------------------------------------------------------
+    # Product / Company repositories
+    # ------------------------------------------------------------------
+
+    productsRepository.inner:
+        factory: App\Repository\ProductRepository
+
+    - implement: App\Repository\ProductRepositoryInterface
+      factory: @productsRepository.inner
+
+    companiesRepository.inner:
+        factory: App\Repository\CompanyRepository
+
+    - implement: App\Repository\CompanyRepositoryInterface
+      factory: @companiesRepository.inner
+
+    # ------------------------------------------------------------------
     # Service layer
     # ------------------------------------------------------------------
 

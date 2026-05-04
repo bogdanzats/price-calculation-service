@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Presenter;
 
-use App\Entity\Company;
-use App\Entity\Product;
+use App\Exception\NotFoundException;
 use App\Exception\PricingException;
+use App\Repository\CompanyRepositoryInterface;
+use App\Repository\ProductRepositoryInterface;
 use App\Service\PriceCalculatorServiceInterface;
 use Nette\Application\UI\Presenter;
 use Nette\Http\IResponse;
@@ -19,14 +20,13 @@ use Nette\Http\IResponse;
  *
  * GET /api/v1/price/5/42
  * → 200 JSON { "original_price": 100.0, "final_price": 85.0, "discount_percent": 15.0 }
- *
- * NOTE: In a full project the entities would be loaded via repositories;
- *       here we use a stub factory to keep the Presenter focused on HTTP concerns.
  */
 final class PricePresenter extends Presenter
 {
     public function __construct(
         private readonly PriceCalculatorServiceInterface $priceCalculator,
+        private readonly ProductRepositoryInterface $productRepo,
+        private readonly CompanyRepositoryInterface $companyRepo,
     ) {
         parent::__construct();
     }
@@ -37,9 +37,8 @@ final class PricePresenter extends Presenter
     public function actionCalculate(int $productId, int $companyId): void
     {
         try {
-            // In production: load Product/Company from their own repositories.
-            $product = $this->loadProduct($productId);
-            $company = $this->loadCompany($companyId);
+            $product = $this->productRepo->getById($productId);
+            $company = $this->companyRepo->getById($companyId);
 
             $result = $this->priceCalculator->calculate($product, $company);
 
@@ -49,25 +48,12 @@ final class PricePresenter extends Presenter
                 'discount_percent' => $result->getDiscountPercent(),
                 'discount_amount'  => $result->getDiscountAmount(),
             ]);
+        } catch (NotFoundException $e) {
+            $this->getHttpResponse()->setCode(IResponse::S404_NotFound);
+            $this->sendJson(['error' => $e->getMessage()]);
         } catch (PricingException $e) {
             $this->getHttpResponse()->setCode(IResponse::S422_UnprocessableEntity);
             $this->sendJson(['error' => $e->getMessage()]);
         }
-    }
-
-    // -------------------------------------------------------------------------
-    // Stub loaders — replace with real repositories in production
-    // -------------------------------------------------------------------------
-
-    private function loadProduct(int $id): Product
-    {
-        // TODO: inject ProductRepositoryInterface and call ->getById($id)
-        return new Product(id: $id, name: 'Product #' . $id, basePrice: 100.0);
-    }
-
-    private function loadCompany(int $id): Company
-    {
-        // TODO: inject CompanyRepositoryInterface and call ->getById($id)
-        return new Company(id: $id, name: 'Company #' . $id, registrationNumber: 'XX' . $id);
     }
 }

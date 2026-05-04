@@ -47,7 +47,7 @@ VALUES
     (1, 42, 15.00, NULL, NULL),
 
     -- Acme Corp gets an extra 20 % off Product A during a seasonal campaign
-    (1, 42, 20.00, '2025-11-01', '2025-12-31'),
+    (1, 42, 20.00, '2026-11-01', '2026-12-31'),
 
     -- Beta Ltd gets 10 % off Product A
     (1, 7,  10.00, NULL, NULL),
